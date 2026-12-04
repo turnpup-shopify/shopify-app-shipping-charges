@@ -13,6 +13,7 @@ export const EVENT_LABELS: Record<string, string> = {
   shipping_check_changed: "Shipping profiles need attention",
   shipping_moved_to_freight: "Moved to Freight profile",
   shipping_removed_from_freight: "Removed from Freight profile",
+  product_discontinued: "Product discontinued",
   notification_sent: "Email sent",
 };
 

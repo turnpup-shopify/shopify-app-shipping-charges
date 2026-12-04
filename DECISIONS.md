@@ -213,3 +213,19 @@ when its Shipping Method metafield is `Motor Freight` **or** it has the tag `mot
 case). `Oversize` no longer counts: those products go back to the General profile. The app now
 finds the profile by `FREIGHT_PROFILE_ID` when set, otherwise by the name "US Motor Freight", and
 compares variants by profile ID, so a future rename doesn't break the check.
+
+**34. `write_products` for the Discontinue SKUs screen.** Added 2026-12-03 at the owner's request.
+- Someone pastes discontinued SKUs, one per line. The app finds the variants with exactly those SKUs
+  (ignoring case) and lists them, with a switch to show only SKUs found in the store and an
+  **Open** link to each product in a new tab.
+- Two optional changes, both on by default: vendor → `Discontinued`, theme template →
+  `Default product`. The store has a real alternate template with that suffix
+  (`product.Default product.json`), and products discontinued by hand already use it, so the app
+  sets the suffix to that string rather than clearing it.
+- The changes apply to the whole product. The table shows the product's other SKUs that weren't
+  pasted, so a product with a still-live variant isn't changed by mistake; each row can be unticked.
+- Only Admins and Approvers can click **Change N products**. It re-reads each product, sets only
+  the chosen fields that aren't already set, keeps going past a failed product, and writes one
+  audit row per changed product with its old and new values.
+- This is the only use of `write_products`. The app sets nothing on a product except `vendor` and
+  `templateSuffix`.

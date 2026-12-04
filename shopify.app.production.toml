@@ -10,9 +10,10 @@ embedded = true
 automatically_update_urls_on_dev = false
 
 [access_scopes]
-# Read only, except write_shipping (Freight profile moves only, DECISIONS #32).
-# Do not add any other write_ scope.
-scopes = "read_products,read_inventory,read_reports,write_shipping"
+# Read only, except write_shipping (Freight profile moves only, DECISIONS #32)
+# and write_products (vendor + theme template on the Discontinue SKUs screen only, DECISIONS #34).
+# Do not add any other write_ scope or use these for anything else.
+scopes = "read_products,write_products,read_inventory,read_reports,write_shipping"
 optional_scopes = [ ]
 use_legacy_install_flow = false
 

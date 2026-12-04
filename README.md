@@ -3,10 +3,12 @@
 An embedded Shopify app for HTGT Furniture. It finds products that lose money once freight is paid,
 and shows the math in plain words.
 
-**Phase 1 is read only, with one exception.** The app's scopes are `read_products`, `read_inventory`,
-`read_reports` and `write_shipping`. `write_shipping` is used only by the Shipping profiles screen, to
-move products in or out of the "US Motor Freight" shipping profile when someone clicks a button.
-Nothing in the code writes to products, prices, tags, shipping or channels. Suggested fixes are
+**Phase 1 is read only, with two exceptions.** The app's scopes are `read_products`, `write_products`,
+`read_inventory`, `read_reports` and `write_shipping`. `write_shipping` is used only by the Shipping
+profiles screen, to move products in or out of the "US Motor Freight" shipping profile when someone
+clicks a button. `write_products` is used only by the Discontinue SKUs screen, to set a product's
+vendor to "Discontinued" and its theme template to "Default product" when someone clicks a button.
+Nothing else in the code writes to products, prices, tags, shipping or channels. Suggested fixes are
 suggestions only.
 
 - **Setup steps you do by hand:** [SETUP-CHECKLIST.md](SETUP-CHECKLIST.md)
@@ -62,7 +64,7 @@ See [`.env.example`](.env.example).
 | --- | --- |
 | `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET` | The app's Client ID and secret in the Dev Dashboard |
 | `SHOPIFY_APP_URL` | The environment's fixed domain, `https://…`, with no trailing slash |
-| `SCOPES` | `read_products,read_inventory,read_reports,write_shipping` |
+| `SCOPES` | `read_products,write_products,read_inventory,read_reports,write_shipping` |
 | `DATABASE_URL_POOLED` | Prisma Postgres **pooled** connection string. The app uses it at runtime. Added by the Vercel Prisma Postgres integration |
 | `DATABASE_URL` | Prisma Postgres **direct** connection string. `prisma migrate` uses it. Added by the integration |
 | `CRON_SECRET` | A long random string. Vercel Cron sends it automatically; it also protects `/api/scan/continue` |

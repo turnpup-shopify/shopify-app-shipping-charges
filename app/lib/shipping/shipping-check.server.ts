@@ -1,8 +1,7 @@
 /**
  * Reads every variant's Shipping Method and shipping profile from Shopify,
  * stores the result, and (only when a person clicks) moves variants in or out
- * of the Freight profile. Moving is the app's only write to Shopify and needs
- * the write_shipping scope.
+ * of the Freight profile. Moving needs the write_shipping scope.
  */
 import type { Prisma, ScanTrigger, ShippingCheck } from "@prisma/client";
 import prisma from "../../db.server";
