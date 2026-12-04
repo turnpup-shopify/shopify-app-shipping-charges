@@ -227,5 +227,8 @@ compares variants by profile ID, so a future rename doesn't break the check.
 - Only Admins and Approvers can click **Change N products**. It re-reads each product, sets only
   the chosen fields that aren't already set, keeps going past a failed product, and writes one
   audit row per changed product with its old and new values.
+- The screen remembers one list per shop (`discontinue_list`), shared by everyone. It loads into
+  the box on open. Admins and Approvers replace it only by clicking **Save list** / **Overwrite
+  saved list**; each save writes an audit row with the old and new counts.
 - This is the only use of `write_products`. The app sets nothing on a product except `vendor` and
   `templateSuffix`.

@@ -4,8 +4,8 @@ import { useFetcher, useLoaderData } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { requireStaff } from "../lib/staff.server";
-import { adminProductUrl } from "../lib/format";
-import { discontinueProducts, lookupSkus } from "../lib/discontinue/discontinue.server";
+import { adminProductUrl, formatDateTime } from "../lib/format";
+import { discontinueProducts, lookupSkus, saveSkuList, savedSkuList } from "../lib/discontinue/discontinue.server";
 import {
   changesFor,
   DISCONTINUED_TEMPLATE,
@@ -20,8 +20,8 @@ const canEdit = (role: string) => role === "ADMIN" || role === "APPROVER";
 const MAX_SKUS = 1000;
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { staff } = await requireStaff(request);
-  return { canEdit: canEdit(staff.role) };
+  const { shop, staff } = await requireStaff(request);
+  return { canEdit: canEdit(staff.role), saved: await savedSkuList(shop) };
 };
 
 type ActionData = { ok: boolean; message: string; rows?: SkuRow[] };
@@ -34,6 +34,11 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
   if (!skus.length) return { ok: false, message: "Paste at least one SKU." };
   if (skus.length > MAX_SKUS) return { ok: false, message: `Paste at most ${MAX_SKUS} SKUs at a time.` };
   try {
+    if (intent === "save") {
+      if (!canEdit(staff.role)) return { ok: false, message: "Only Admins and Approvers can save the list." };
+      await saveSkuList(shop, actor, skus);
+      return { ok: true, message: `Saved ${skus.length} SKUs.` };
+    }
     if (intent === "lookup") {
       const rows = await lookupSkus(admin, skus);
       const found = rows.filter((r) => r.matches.length).length;
@@ -66,13 +71,13 @@ export const action = async ({ request }: ActionFunctionArgs): Promise<ActionDat
 };
 
 export default function Discontinue() {
-  const { canEdit } = useLoaderData<typeof loader>();
+  const { canEdit, saved } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const shopify = useAppBridge();
   const busy = fetcher.state !== "idle";
   const busyIntent = busy ? String(fetcher.formData?.get("intent") ?? "") : "";
 
-  const [text, setText] = useState("");
+  const [text, setText] = useState(saved?.skus ?? "");
   const [rows, setRows] = useState<SkuRow[] | null>(null);
   const [seenData, setSeenData] = useState(fetcher.data);
   const [onlyFound, setOnlyFound] = useState(true);
@@ -92,7 +97,9 @@ export default function Discontinue() {
   }, [fetcher.data, shopify]);
 
   const opts = { vendor: setVendor, template: setTemplate };
-  const pastedCount = useMemo(() => parseSkuList(text).length, [text]);
+  const pasted = useMemo(() => parseSkuList(text), [text]);
+  const pastedCount = pasted.length;
+  const matchesSaved = saved != null && pasted.join("\n") === saved.skus;
   const foundCount = rows?.filter((r) => r.matches.length).length ?? 0;
   const shown = rows ? (onlyFound ? rows.filter((r) => r.matches.length) : rows) : [];
 
@@ -139,13 +146,32 @@ export default function Discontinue() {
             label="Discontinued SKUs, one per line"
             value={text}
             rows={8}
-            details={pastedCount ? `${pastedCount} SKUs` : "A row pasted from a spreadsheet uses its first column."}
+            details={
+              (pastedCount ? `${pastedCount} SKUs. ` : "A row pasted from a spreadsheet uses its first column. ") +
+              (saved
+                ? `Saved list: ${parseSkuList(saved.skus).length} SKUs, saved ${formatDateTime(saved.savedAt)} by ${saved.savedByName}${matchesSaved ? "." : ". The box no longer matches it."}`
+                : "No list saved yet.")
+            }
             onInput={(e) => setText((e.currentTarget as unknown as { value: string }).value)}
           />
           <s-stack direction="inline" gap="base">
             <s-button variant="primary" onClick={lookup} {...loading("lookup")} {...disabled(busy || !pastedCount)}>
               Find in store
             </s-button>
+            {canEdit ? (
+              <s-button
+                onClick={() => fetcher.submit({ intent: "save", skus: text }, { method: "POST" })}
+                {...loading("save")}
+                {...disabled(busy || !pastedCount || matchesSaved)}
+              >
+                {saved ? "Overwrite saved list" : "Save list"}
+              </s-button>
+            ) : null}
+            {saved && !matchesSaved ? (
+              <s-button variant="tertiary" onClick={() => setText(saved.skus)} {...disabled(busy)}>
+                Go back to saved list
+              </s-button>
+            ) : null}
           </s-stack>
         </s-stack>
       </s-section>

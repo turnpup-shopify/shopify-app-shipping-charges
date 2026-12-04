@@ -301,5 +301,16 @@ model ShippingCheck {
   @@map("shipping_check")
 }
 
+// The last list of discontinued SKUs saved on the Discontinue SKUs screen, one per shop.
+model DiscontinueList {
+  shop        String   @id
+  skus        String
+  savedAt     DateTime @default(now()) @map("saved_at")
+  savedById   String   @map("saved_by_id")
+  savedByName String   @map("saved_by_name")
+
+  @@map("discontinue_list")
+}
+
 // Phase 2 will add `proposal` and `change` tables here, linked to flag and
 // audit_log by id. Nothing in Phase 1 depends on them.

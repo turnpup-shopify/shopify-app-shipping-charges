@@ -3,11 +3,13 @@
  * vendor and theme template of the matching products. This write needs the
  * write_products scope and changes nothing else on a product (DECISIONS #34).
  */
+import prisma from "../../db.server";
 import { unauthenticated } from "../../shopify.server";
 import { appendAuditMany, EVENT_TYPES, type Actor, type AuditEntry } from "../audit.server";
 import {
   changesFor,
   matchSkus,
+  parseSkuList,
   skuSearchQuery,
   type DiscontinueOptions,
   type ProductSnapshot,
@@ -165,4 +167,26 @@ export async function discontinueProducts(
     await appendAuditMany(audits);
   }
   return result;
+}
+
+/** The shop's saved list of discontinued SKUs, if any. */
+export async function savedSkuList(shop: string) {
+  const l = await prisma.discontinueList.findUnique({ where: { shop } });
+  return l ? { skus: l.skus, savedAt: l.savedAt.toISOString(), savedByName: l.savedByName } : null;
+}
+
+/** Replaces the shop's saved list with one SKU per line. */
+export async function saveSkuList(shop: string, actor: Actor, skus: string[]) {
+  const previous = await prisma.discontinueList.findUnique({ where: { shop } });
+  const data = { skus: skus.join("\n"), savedAt: new Date(), savedById: actor.id, savedByName: actor.name };
+  await prisma.discontinueList.upsert({ where: { shop }, create: { shop, ...data }, update: data });
+  await appendAuditMany([
+    {
+      shop,
+      actor,
+      eventType: EVENT_TYPES.discontinueListSaved,
+      before: previous ? { count: parseSkuList(previous.skus).length, savedAt: previous.savedAt.toISOString() } : null,
+      after: { count: skus.length },
+    },
+  ]);
 }

@@ -24,6 +24,7 @@ export const EVENT_TYPES = {
   shippingMovedToFreight: "shipping_moved_to_freight",
   shippingRemovedFromFreight: "shipping_removed_from_freight",
   productDiscontinued: "product_discontinued",
+  discontinueListSaved: "discontinue_list_saved",
   notificationSent: "notification_sent",
 } as const;
 
