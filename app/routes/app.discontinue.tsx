@@ -96,17 +96,16 @@ export default function Discontinue() {
   const foundCount = rows?.filter((r) => r.matches.length).length ?? 0;
   const shown = rows ? (onlyFound ? rows.filter((r) => r.matches.length) : rows) : [];
 
-  // Products to change: ticked, found, and not already set.
-  const toChange = useMemo(() => {
+  // Found products that aren't already set, and those of them still ticked.
+  const pending = useMemo(() => {
     const ids = new Set<string>();
     for (const r of rows ?? []) {
-      for (const m of r.matches) {
-        if (!skipped.has(m.product.id) && changesFor(m.product, opts)) ids.add(m.product.id);
-      }
+      for (const m of r.matches) if (changesFor(m.product, opts)) ids.add(m.product.id);
     }
     return [...ids];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, skipped, setVendor, setTemplate]);
+  }, [rows, setVendor, setTemplate]);
+  const toChange = useMemo(() => pending.filter((id) => !skipped.has(id)), [pending, skipped]);
 
   const lookup = () => {
     setSkipped(new Set());
@@ -181,7 +180,13 @@ export default function Discontinue() {
                     {...loading("discontinue")}
                     {...disabled(busy || !toChange.length || (!setVendor && !setTemplate))}
                   >
-                    {toChange.length ? `Change ${toChange.length} products` : "Nothing to change"}
+                    {toChange.length ? `Change ${toChange.length} products` : pending.length ? "Nothing ticked" : "Nothing to change"}
+                  </s-button>
+                  <s-button onClick={() => setSkipped(new Set())} {...disabled(busy || !pending.length || toChange.length === pending.length)}>
+                    Select all
+                  </s-button>
+                  <s-button onClick={() => setSkipped(new Set(pending))} {...disabled(busy || !toChange.length)}>
+                    Deselect all
                   </s-button>
                 </s-stack>
               ) : (
